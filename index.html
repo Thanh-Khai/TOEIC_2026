@@ -28,7 +28,7 @@ input[type=text]{flex:1}textarea{width:100%;min-height:110px}
 .big{font:700 40px Georgia,serif;text-align:center;margin:16px 0}
 </style></head><body><main>
 <h1>Ôn từ vựng tiếng Anh</h1><div class="sub" id="stat">Đang tải…</div>
-<nav id="nav"></nav>
+<p class="sub">Thêm bài mới: tải file Word (.docx), PDF có chữ hoặc TXT vào <a href="https://github.com/Thanh-Khai/TOEIC_2026/upload/main/inbox" target="_blank" rel="noopener">thư mục bài học</a>. Các bài cũ được giữ lại. Mỗi dòng: từ tiếng Anh: nghĩa tiếng Việt.</p><nav id="nav"></nav>
 <div class="row" id="filt"></div>
 <div id="v"></div>
 </main>
@@ -67,7 +67,7 @@ function vList(){
     if(b.dataset.s)say(it.t);else{setK(it,!known(it));head();draw()}
   };
 }
-function buildFc(){let L=pool();if(fc.onlyNew&&L.some(x=>!known(x)))L=L.filter(x=>!known(x));fc.list=shuffle(L);fc.i=0;fc.flip=false}
+function buildFc(){let L=pool();if(fc.onlyNew)L=L.filter(x=>!known(x));fc.list=shuffle(L);fc.i=0;fc.flip=false}
 function vFc(){
   const v=document.getElementById("v");
   if(!fc.list.length)buildFc();
@@ -80,21 +80,21 @@ function vFc(){
   const next=()=>{fc.i=(fc.i+1)%fc.list.length;fc.flip=false;vFc()};
   document.getElementById("card").onclick=()=>{fc.flip=!fc.flip;vFc()};
   document.getElementById("sp").onclick=()=>say(c.t);
-  document.getElementById("no").onclick=next;
-  document.getElementById("yes").onclick=()=>{setK(c,true);head();next()};
+  document.getElementById("no").onclick=()=>{setK(c,false);head();next()};
+  document.getElementById("yes").onclick=()=>{setK(c,true);head();if(fc.onlyNew){fc.list.splice(fc.i,1);fc.i=fc.list.length?fc.i%fc.list.length:0;fc.flip=false;vFc()}else next()};
   document.getElementById("on").onchange=e=>{fc.onlyNew=e.target.checked;buildFc();vFc()};
   document.getElementById("sh").onclick=()=>{buildFc();vFc()};
 }
 function vQuiz(){
   const v=document.getElementById("v"),A=pool();
   if(A.length<4){v.innerHTML=`<div class="empty">Cần ít nhất 4 từ để làm trắc nghiệm.</div>`;return}
-  if(!qz)qz={qs:shuffle(A).slice(0,10),i:0,score:0,pick:null};
+  if(!qz)qz={qs:shuffle(A).slice(0,10).map(x=>({...x})),i:0,score:0,pick:null};
   if(qz.i>=qz.qs.length){v.innerHTML=`<div class="big">${qz.score}/${qz.qs.length}</div><div class="row" style="justify-content:center"><button class="btn pri" id="re">Làm lại</button></div>`;document.getElementById("re").onclick=()=>{qz=null;vQuiz()};return}
   const q=qz.qs[qz.i];
-  if(!q.opts)q.opts=shuffle([q.m,...shuffle(A.filter(x=>x.id!==q.id&&x.m!==q.m)).slice(0,3).map(x=>x.m)]);
+  if(!q.opts)q.opts=shuffle([q.m,...shuffle([...new Set(A.filter(x=>x.m!==q.m).map(x=>x.m))]).slice(0,3)]);
   v.innerHTML=`<div class="stat" style="margin-bottom:8px">Câu ${qz.i+1}/${qz.qs.length} · đúng ${qz.score}</div><div class="fc" style="cursor:default;min-height:130px"><div class="t">${esc(q.t)}</div></div>`+q.opts.map((o,k)=>`<button class="btn opt ${qz.pick!==null?(o===q.m?"ok":(k===qz.pick?"bad":"")):""}" data-o="${k}">${esc(o)}</button>`).join("")+(qz.pick!==null?`<div class="row"><button class="btn pri" id="nx">Câu tiếp</button></div>`:"");
   v.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(qz.pick!==null)return;qz.pick=+b.dataset.o;if(q.opts[qz.pick]===q.m)qz.score++;vQuiz()});
   const nx=document.getElementById("nx");if(nx)nx.onclick=()=>{qz.i++;qz.pick=null;vQuiz()};
 }
-fetch("data/vocab.json",{cache:"no-cache"}).then(r=>r.json()).then(j=>{D=j;render()}).catch(()=>{document.getElementById("stat").textContent="Không tải được data/vocab.json. Hãy chạy python scripts/build.py rồi mở bằng server cục bộ."});
+fetch("data/vocab.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{D=j;render()}).catch(()=>{document.getElementById("stat").textContent="Không tải được data/vocab.json. Hãy chạy python scripts/build.py rồi mở bằng server cục bộ."});
 </script></body></html>
