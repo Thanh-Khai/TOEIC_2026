@@ -1,5 +1,8 @@
 """Đọc mọi file trong inbox/ (docx, pdf, txt, md) và tạo data/vocab.json."""
-import hashlib, json, re, subprocess, datetime
+import hashlib, json, re, subprocess, datetime, sys
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -19,7 +22,7 @@ def read(p: Path) -> str:
         return "\n".join(lines)
     if ext == ".pdf":
         return subprocess.run(["pdftotext", "-layout", str(p), "-"],
-                              capture_output=True, text=True, check=True).stdout
+                              capture_output=True, text=True, encoding="utf-8", check=True).stdout
     if ext in (".txt", ".md"):
         return p.read_text(encoding="utf-8")
     return ""
@@ -46,6 +49,7 @@ def parse(text: str, deck: str):
     return items
 
 def main():
+    INBOX.mkdir(parents=True, exist_ok=True)
     decks = []
     for p in sorted(INBOX.iterdir()):
         if p.name.startswith(".") or p.suffix.lower() not in (".docx", ".pdf", ".txt", ".md"):
